@@ -53,6 +53,7 @@ test('a due alarm submits a signed Apple push once and removes the endpoint', as
   assert.equal(options.redirect, 'manual')
   assert.match(options.headers.Authorization, /^vapid t=/)
   assert.equal(options.headers.TTL, 10)
+  assert.equal(options.headers.Topic, undefined)
   assert.equal(values.has('timer'), false)
 })
 

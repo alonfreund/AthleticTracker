@@ -86,11 +86,15 @@ export class RestAlert {
     if (!timer || timer.deadline > Date.now()) return
     if (Date.now() - timer.deadline <= 15000) {
       const { endpoint, headers } = webpush.generateRequestDetails({ endpoint: timer.endpoint }, null, {
-        TTL: 10, urgency: 'high', topic: 'athletic-tracker-rest',
+        TTL: 10, urgency: 'high',
         vapidDetails: { subject: this.env.APP_ORIGIN, publicKey: this.env.VAPID_PUBLIC_KEY, privateKey: this.env.VAPID_PRIVATE_KEY },
       })
       const response = await fetch(endpoint, { method: 'POST', headers, redirect: 'manual', signal: AbortSignal.timeout(5000) })
-      if (!response.ok) console.error('Apple push rejected rest alert', response.status)
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}))
+        const reason = typeof error.reason === 'string' && /^[a-zA-Z0-9]+$/.test(error.reason) ? error.reason : 'Unknown'
+        console.error('Apple push rejected rest alert', response.status, reason)
+      } else console.log('Apple accepted rest alert')
       if (response.status >= 500) throw new Error('Push delivery temporarily unavailable.')
     }
     // A newer alarm can be written while the push request is in flight.
