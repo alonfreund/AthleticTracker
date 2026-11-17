@@ -50,6 +50,7 @@ test('a due alarm submits a signed Apple push once and removes the endpoint', as
   assert.equal(send.mock.callCount(), 1)
   const [url, options] = send.mock.calls[0].arguments
   assert.equal(url, endpoint)
+  assert.equal(options.redirect, 'manual')
   assert.match(options.headers.Authorization, /^vapid t=/)
   assert.equal(options.headers.TTL, 10)
   assert.equal(values.has('timer'), false)

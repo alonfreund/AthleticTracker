@@ -89,7 +89,8 @@ export class RestAlert {
         TTL: 10, urgency: 'high', topic: 'athletic-tracker-rest',
         vapidDetails: { subject: this.env.APP_ORIGIN, publicKey: this.env.VAPID_PUBLIC_KEY, privateKey: this.env.VAPID_PRIVATE_KEY },
       })
-      const response = await fetch(endpoint, { method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(5000) })
+      const response = await fetch(endpoint, { method: 'POST', headers, redirect: 'manual', signal: AbortSignal.timeout(5000) })
+      if (!response.ok) console.error('Apple push rejected rest alert', response.status)
       if (response.status >= 500) throw new Error('Push delivery temporarily unavailable.')
     }
     // A newer alarm can be written while the push request is in flight.
