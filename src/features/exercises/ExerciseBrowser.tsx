@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { liveQuery } from 'dexie'
 import { filterExercises, loadExerciseBrowseData, type ExerciseBrowseData, type ExerciseFilters, type ExerciseSort } from '../../data/repositories/exercises'
 import { exerciseDisplayName } from '../../domain/strength/exerciseDisplayName'
 import { EQUIPMENT, label, MUSCLES, trackingLabel } from '../../domain/strength/catalog'
@@ -35,12 +36,11 @@ export function ExerciseBrowser({
   const [browse, setBrowse] = useState<ExerciseBrowseData>()
   const [browseError, setBrowseError] = useState(false)
   useEffect(() => {
-    let active = true
-    void loadExerciseBrowseData().then(
-      data => { if (active) setBrowse(data) },
-      () => { if (active) setBrowseError(true) },
-    )
-    return () => { active = false }
+    const subscription = liveQuery(() => loadExerciseBrowseData()).subscribe({
+      next: data => { setBrowse(data); setBrowseError(false) },
+      error: () => setBrowseError(true),
+    })
+    return () => subscription.unsubscribe()
   }, [])
   useEffect(() => { if (picker) search.current?.focus() }, [picker])
 
@@ -69,9 +69,8 @@ export function ExerciseBrowser({
     return [field.options.find(([key]) => key === value)?.[1] ?? value]
   })
   if (filters.favouritesOnly) activeFilters.push('Favourites only')
-  const needsBrowseData = (picker && !!filters.query?.trim()) || filters.favouritesOnly || filters.sort === 'recent' || filters.sort === 'favourites'
-  const waiting = loading || (needsBrowseData && !browse && !browseError)
-  const results = useMemo(() => filterExercises(exercises, filters, browse, { prioritizeUsed: picker }), [exercises, filters, browse, picker])
+  const waiting = loading || (!browse && !browseError)
+  const results = useMemo(() => filterExercises(exercises, filters, browse), [exercises, filters, browse])
   const update = (change: ExerciseFilters) => onFiltersChange({ ...filters, ...change })
 
   return <>
