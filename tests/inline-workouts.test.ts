@@ -91,6 +91,23 @@ describe('inline persistence and timers', () => {
   })
 })
 describe('previous performance', () => {
+  it('copies the preceding set on a first-time exercise and keeps the new set unchecked after reopening', async () => {
+    const { db, id, exerciseId, set, input } = await setup()
+    await saveInlineSet(id, set.id, input, true, db)
+    const second = await addSet(id, exerciseId, db)
+    const changed = structuredClone(input)
+    changed.values.weight = '55'
+    changed.values.reps = '10'
+    await saveInlineSet(id, second, changed, false, db)
+    const third = await addSet(id, exerciseId, db)
+    db.close()
+    const reopened = database(db.name)
+    const workout = await loadWorkout(id, reopened)
+    expect(workout.strengthSets.find(row => row.id === third)).toMatchObject({
+      reps: 10, load: { mode: 'external', weight: { value: 55, unit: 'kg' } },
+      completed: false, completedAt: null, rpe: null, rir: null,
+    })
+  })
   it('uses compatible finished exercises, ignores cancelled/incomplete data and keeps set types', async () => {
     const { db, id, exerciseId, set, input } = await setup()
     await changeSetType(id, set.id, 'warm-up', db); await saveInlineSet(id, set.id, input, true, db)
@@ -108,7 +125,7 @@ describe('previous performance', () => {
       reps: 6, load: { mode: 'external', weight: { value: 60, unit: 'lb' } }, completed: false, completedAt: null,
     })
     expect(recovered.strengthSets.find(row => row.id === extra)).toMatchObject({
-      reps: null, load: { mode: 'external', weight: null }, completed: false,
+      reps: 6, load: { mode: 'external', weight: { value: 60, unit: 'lb' } }, completed: false,
     })
     expect(recovered.restTimers).toEqual([])
     const exercise = recovered.sessionExercises[0]

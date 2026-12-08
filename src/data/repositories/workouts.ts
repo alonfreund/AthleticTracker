@@ -164,8 +164,8 @@ export function saveWorkoutDetails(id: string, title: string, notes: string, dat
 function newSet(exerciseId: string, mode: Parameters<typeof emptyLoad>[0], position: number, now: string): StrengthSet {
   return { id: crypto.randomUUID(), sessionExerciseId: exerciseId, position, setType: 'normal', completed: false, completedAt: null, reps: null, durationSeconds: null, load: emptyLoad(mode), rpe: null, rir: null, target: null, createdAt: now, updatedAt: now }
 }
-function prefillSet(set: StrengthSet, previous: PreviousExercise | undefined, ordinal: number) {
-  const prior = previous?.sets.filter(row => row.setType === set.setType)[ordinal]
+function prefillSet(set: StrengthSet, previous: PreviousExercise | undefined, ordinal: number, fallback?: StrengthSet) {
+  const prior = previous?.sets.filter(row => row.setType === set.setType)[ordinal] ?? fallback
   if (!prior || prior.reps === null) return
   set.reps = prior.reps
   const load = prior.load
@@ -262,7 +262,9 @@ export function addSet(id: string, exerciseId: string, database = db) {
     stopExerciseTimer(workout, exerciseId, now)
     const rows = workout.strengthSets.filter(row => row.sessionExerciseId === exerciseId)
     const set = newSet(exerciseId, exercise.snapshot.tracking.load, rows.length ? Math.max(...rows.map(row => row.position)) + 1 : 0, now)
-    prefillSet(set, (await readPreviousPerformance(workout, [exercise], database))[exerciseId], rows.filter(row => row.setType === set.setType).length)
+    const previousSet = rows.reduce<StrengthSet | undefined>((latest, row) =>
+      !latest || row.position > latest.position ? row : latest, undefined)
+    prefillSet(set, (await readPreviousPerformance(workout, [exercise], database))[exerciseId], rows.filter(row => row.setType === set.setType).length, previousSet)
     if (exercise.supersetSlotId) set.supersetRoundIndex = nextSlotRound(workout, exercise)
     workout.strengthSets.push(set); return set.id
   }, database)
