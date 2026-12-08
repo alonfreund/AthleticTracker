@@ -7,6 +7,7 @@ export const MUSCLES: Record<string, string> = {
 }
 export const MUSCLE_FILTER_GROUPS: Record<string, readonly string[]> = { back: ['upper-back', 'lats', 'traps', 'rhomboids', 'lower-back'], 'upper-back': ['upper-back','rhomboids','traps'], shoulders: ['shoulders','anterior-deltoid','lateral-deltoid','posterior-deltoid','rotator-cuff'], core: ['core','rectus-abdominis','obliques'] }
 export const EQUIPMENT: Record<string, string> = {
+  'captains-chair': 'Captain’s chair / vertical knee raise station',
   barbell: 'Barbell', dumbbells: 'Dumbbells', kettlebell: 'Kettlebell', cable: 'Cable', 'resistance-band': 'Resistance band',
   machine: 'Machine', bench: 'Bench', rack: 'Rack / safeties', 'pull-up-bar': 'Pull-up bar', 'dip-belt': 'Dip belt', mat: 'Mat',
   'parallel-bars': 'Parallel bars', platform: 'Platform / step', 'smith-machine': 'Smith machine', 'leg-press-machine': 'Leg press machine',

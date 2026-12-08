@@ -33,7 +33,8 @@ export function defineBatchFour(entry:Entry):Exercise { return defineEntry(entry
 export function defineCombinedBatches(entry:Entry):Exercise { return defineEntry(entry, 'ba51c580') }
 export function defineGripVariation(entry: Entry): Exercise { return defineEntry(entry, 'ba51c600') }
 export function defineWristCurl(entry: Entry): Exercise { return defineEntry(entry, 'ba51c700') }
-function defineEntry(entry:Entry, namespace:'ba51c100'|'ba51c200'|'ba51c300'|'ba51c400'|'ba51c580'|'ba51c600'|'ba51c700'):Exercise {
+export function defineCoreExercise(entry: Entry): Exercise { return defineEntry(entry, 'ba51c800') }
+function defineEntry(entry:Entry, namespace:'ba51c100'|'ba51c200'|'ba51c300'|'ba51c400'|'ba51c580'|'ba51c600'|'ba51c700'|'ba51c800'):Exercise {
   const mode:Tracking['load']=entry.load==='bodyweight'?'bodyweight':entry.load==='added'?'added':entry.load==='assisted'?'assisted':entry.load==='reps-only'||entry.load==='gripper'||entry.load==='unloaded'?'none':'external'
   const convention:Tracking['weightConvention']=mode==='none'||mode==='bodyweight'?null:entry.load==='dumbbells'||entry.load==='kettlebells'?'per-hand':entry.load==='stack'||entry.load==='assisted'?'machine-display':'total'
   return {
@@ -42,7 +43,7 @@ function defineEntry(entry:Entry, namespace:'ba51c100'|'ba51c200'|'ba51c300'|'ba
     createdAt:'2026-11-10T00:00:00.000Z',updatedAt:'2026-11-10T00:00:00.000Z',revision:1,origin:'bundled',archived:false,
     name:entry.name,primaryMuscleGroupIds:entry.primary,secondaryMuscleGroupIds:entry.secondary,equipmentIds:entry.equipment,category:entry.type,
     tracking:{measurement:entry.measurement??'reps',load:mode,weightConvention:convention},defaultRestSeconds:null,instructions:entry.instructions,
-    notes:[entry.notes,entry.measurement==='duration'&&entry.load==='bodyweight'?'Recording bodyweight is optional. Do not enter bodyweight as external load.':measurementNotes[entry.load],entry.measurement==='duration'?(entry.type==='conditioning'?'Log duration in seconds; repetitions do not apply.':'Log hold duration in seconds; repetitions do not apply.'):entry.repetitions==='per-side'?'Reps are per side. Use the same reps on each side; log sides separately if they differ.':namespace==='ba51c580'?'One complete movement counts as one rep.':'One complete bilateral movement counts as one rep.'].filter(Boolean).join(' '),
+    notes:[entry.notes,entry.measurement==='duration'&&entry.load==='bodyweight'?'Recording bodyweight is optional. Do not enter bodyweight as external load.':measurementNotes[entry.load],entry.measurement==='duration'?(entry.type==='conditioning'?'Log duration in seconds; repetitions do not apply.':'Log hold duration in seconds; repetitions do not apply.'):entry.repetitions==='per-side'?'Reps are per side. Use the same reps on each side; log sides separately if they differ.':(namespace==='ba51c580'||namespace==='ba51c800')?'One complete movement counts as one rep.':'One complete bilateral movement counts as one rep.'].filter(Boolean).join(' '),
     metadata:{version:1,aliases:entry.aliases,familyId:familyId(entry.family),exerciseType:entry.type,movementPatternIds:entry.patterns,optionalEquipmentIds:entry.optionalEquipment??[],repetitionConvention:entry.repetitions,
       variant:{grip:null,angle:null,stance:null,support:null,execution:null,...entry.variant}},
   }

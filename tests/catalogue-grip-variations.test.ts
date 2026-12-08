@@ -12,7 +12,7 @@ import { GRIP_VARIATIONS } from '../src/domain/strength/catalogue/gripVariations
 import { exerciseDisplayName } from '../src/domain/strength/exerciseDisplayName'
 import history from './fixtures/backup-v3-rest-0.7.0.json'
 
-const released = CATALOGUE_BATCHES.filter(batch => batch.id !== 'grip-variations' && batch.id !== 'wrist-curls')
+const released = CATALOGUE_BATCHES.filter(batch => batch.id !== 'grip-variations' && batch.id !== 'wrist-curls' && batch.id !== 'core-expansion')
   .flatMap(batch => [...batch.exercises])
 
 it('adds 15 unique grip variants alongside the exact 432 released definitions', () => {
@@ -20,7 +20,7 @@ it('adds 15 unique grip variants alongside the exact 432 released definitions', 
   expect(fingerprint).toBe('44f1b702afe02895b44276c3d45d8a8596edf15567a5b63f216921a17a55876d')
   expect(released).toHaveLength(432)
   expect(GRIP_VARIATIONS).toHaveLength(15)
-  expect(BUILTIN_EXERCISES).toHaveLength(449)
+  expect(BUILTIN_EXERCISES).toHaveLength(473)
   expect(() => validateCatalogue(BUILTIN_EXERCISES)).not.toThrow()
   for (const exercise of GRIP_VARIATIONS) {
     expect(exercise.id).toMatch(/^ba51c600-0000-4000-8000-\d{12}$/)

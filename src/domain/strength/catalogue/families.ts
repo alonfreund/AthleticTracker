@@ -93,6 +93,10 @@ export const EXERCISE_FAMILIES: Record<string,string> = {
   'ba51f000-0000-4000-8000-000000000091': 'hip-flexion',
   'ba51f000-0000-4000-8000-000000000092': 'neck-isometric',
   'ba51f000-0000-4000-8000-000000000093': 'neck-nod',
+  'ba51f000-0000-4000-8000-000000000094': 'sit-up',
+  'ba51f000-0000-4000-8000-000000000095': 'lying-leg-raise',
+  'ba51f000-0000-4000-8000-000000000096': 'dragon-flag',
+  'ba51f000-0000-4000-8000-000000000097': 'side-bend',
 }
 
 export function familyId(slug:string):string { const id=Object.keys(EXERCISE_FAMILIES).find(id=>EXERCISE_FAMILIES[id]===slug);if(!id)throw new Error(`Unknown exercise family: ${slug}`);return id }
