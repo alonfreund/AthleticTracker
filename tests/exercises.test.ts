@@ -161,4 +161,11 @@ it('sorts by logged use and saved favourites without counting cancelled workouts
   expect(filterExercises(rows, { equipment: 'barbell', sort: 'favourites' }, browse)).toEqual([squat, bench, deadlift])
   expect(filterExercises(rows, { favouritesOnly: true }, browse)).toEqual([deadlift])
   expect((await createBackup(db)).data).toEqual(before)
+
+  // Imported history may retain the original identity only in its snapshot.
+  const historical = await db.sessionExercises.where('sourceExerciseId').equals(squat.id).first()
+  await db.sessionExercises.update(historical!.id, { sourceExerciseId: null })
+  const snapshotOnly = await loadExerciseBrowseData(db)
+  expect(snapshotOnly.lastUsed.has(squat.id)).toBe(true)
+  expect(filterExercises(rows, { sort: 'za' }, snapshotOnly)).toEqual([bench, squat, deadlift])
 })

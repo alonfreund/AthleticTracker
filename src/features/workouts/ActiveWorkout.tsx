@@ -1,4 +1,6 @@
 import { useRestChime } from './useRestChime'
+import { WarmupCalculator } from './WarmupCalculator'
+import { addWarmupSets } from '../../data/repositories/workouts'
 import { workoutElapsedMs } from '../../domain/strength/workoutTiming'
 import { db } from '../../data/db/database'
 import { liveQuery } from 'dexie'
@@ -42,6 +44,7 @@ export function ActiveWorkout({ initial, library, onBack, onFinished }: { initia
   const lock = useRef(false)
   const [error, setError] = useState('')
   const [replacement, setReplacement] = useState<{ exerciseId: string; source?: Exercise }>()
+  const [warmupExercise, setWarmupExercise] = useState<string>()
   const [picker, setPicker] = useState(false)
   const [filters, setFilters] = useState<ExerciseFilters>({})
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -207,7 +210,23 @@ export function ActiveWorkout({ initial, library, onBack, onFinished }: { initia
           returnGroupFocus.current = exercise.id
           setReplacement({ exerciseId: exercise.id })
         })
-      }}>Replace exercise</button>{!canReplace && <p className="note">All sets are complete. Use Add exercise to log a substitute.</p>}{!exercise.supersetGroupId && <button className="secondary" disabled={structuralBlocked || workout.sessionExercises.filter(row => !row.supersetGroupId).length < 2} onClick={() => openSuperset(exercise.id)}>Create superset</button>}<button className="secondary" disabled={structuralBlocked} onClick={() => setRemoval({ kind: 'exercise', id: exercise.id })}>Remove exercise</button></div></details>} />
+      }}>Replace exercise</button>{config.load === 'external' && config.measurement === 'reps' && <button className="secondary" disabled={structuralBlocked}
+        onClick={event => {
+          event.currentTarget.closest('details')?.removeAttribute('open')
+          setWarmupExercise(exercise.id)
+        }}>Warm-up calculator</button>}{!canReplace && <p className="note">All sets are complete. Use Add exercise to log a substitute.</p>}{!exercise.supersetGroupId && <button className="secondary" disabled={structuralBlocked || workout.sessionExercises.filter(row => !row.supersetGroupId).length < 2} onClick={() => openSuperset(exercise.id)}>Create superset</button>}<button className="secondary" disabled={structuralBlocked} onClick={() => setRemoval({ kind: 'exercise', id: exercise.id })}>Remove exercise</button></div></details>} />
+      {warmupExercise === exercise.id && <WarmupCalculator key={exercise.id}
+        name={exerciseDisplayName(exercise.snapshot)}
+        initialWeight={sets.filter(set => set.setType !== 'warm-up').map(set => rows.rows[set.id]?.input.values.weight).find(value => !!value) ?? ''}
+        initialUnit={rows.rows[sets.find(set => set.setType !== 'warm-up')?.id ?? '']?.input.weightUnit ?? 'kg'}
+        convention={workoutLoadLabel(config)} disabled={blocked}
+        onClose={() => { setWarmupExercise(undefined); document.getElementById('exercise-' + exercise.id)?.focus() }}
+        onAdd={async (suggestions, unit) => {
+          let saved = false
+          await run(async () => { await addWarmupSets(id, exercise.id, suggestions, unit); saved = true })
+          if (!saved) throw new Error('Could not add warm-ups.')
+          setWarmupExercise(undefined)
+        }} />}
       {exercise.supersetGroupId && <div className="superset-member-actions">
         <button className="secondary" aria-label={`Move ${code} ${exerciseDisplayName(exercise.snapshot)} earlier in superset`} disabled={structuralBlocked || memberIndex === 0} onClick={() => invoke(() => moveSupersetExercise(id, exercise.supersetGroupId!, exercise.id, -1))}>Move earlier</button>
         <button className="secondary" aria-label={`Move ${code} ${exerciseDisplayName(exercise.snapshot)} later in superset`} disabled={structuralBlocked || memberIndex === memberCount - 1} onClick={() => invoke(() => moveSupersetExercise(id, exercise.supersetGroupId!, exercise.id, 1))}>Move later</button>

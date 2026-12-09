@@ -25,7 +25,7 @@ export async function loadExerciseBrowseData(database: AthleticDatabase = db): P
     const includedSessions = new Set(workouts.filter(workout => workout.status !== 'cancelled').map(workout => workout.id))
     const includedActivities = new Set(activities.filter(activity => includedSessions.has(activity.sessionId)).map(activity => activity.id))
     const exerciseIds = new Map(instances.filter(instance => includedActivities.has(instance.sessionActivityId))
-      .map(instance => [instance.id, instance.sourceExerciseId]))
+      .map(instance => [instance.id, instance.sourceExerciseId ?? instance.snapshot.id]))
     const lastUsed = new Map<string, number>()
     await strengthSets.each(set => {
       const exerciseId = exerciseIds.get(set.sessionExerciseId)

@@ -1,4 +1,6 @@
 import { replacementPlan } from '../../domain/strength/replacement'
+import type { WarmupSet } from '../../domain/strength/warmups'
+import type { WeightUnit } from '../../domain/strength/models'
 import { supersetRound, supersetSlots, workingSets, workoutBlocks } from '../../domain/strength/supersets'
 import { matchesRoutineTracking } from '../../domain/strength/routines'
 import { exerciseDisplayName } from '../../domain/strength/exerciseDisplayName'
@@ -267,6 +269,29 @@ export function addSet(id: string, exerciseId: string, database = db) {
     prefillSet(set, (await readPreviousPerformance(workout, [exercise], database))[exerciseId], rows.filter(row => row.setType === set.setType).length, previousSet)
     if (exercise.supersetSlotId) set.supersetRoundIndex = nextSlotRound(workout, exercise)
     workout.strengthSets.push(set); return set.id
+  }, database)
+}
+export function addWarmupSets(id: string, exerciseId: string, suggestions: WarmupSet[], unit: WeightUnit, database = db) {
+  return mutate(id, (workout, now) => {
+    const exercise = workout.sessionExercises.find(row => row.id === exerciseId)
+    if (!exercise || exercise.snapshot.tracking.load !== 'external' || exercise.snapshot.tracking.measurement !== 'reps') {
+      throw new Error('Warm-up calculation requires an exercise tracked with external weight and reps.')
+    }
+    if (!['kg', 'lb'].includes(unit) || !suggestions.length || suggestions.length > 3 ||
+      suggestions.some(set => !Number.isFinite(set.weight) || set.weight <= 0 || !Number.isSafeInteger(set.reps) || set.reps <= 0)) {
+      throw new Error('Invalid warm-up sets.')
+    }
+    const rows = workout.strengthSets.filter(row => row.sessionExerciseId === exerciseId).sort((a, b) => a.position - b.position)
+    const firstWorking = rows.findIndex(row => row.setType !== 'warm-up')
+    const index = firstWorking === -1 ? rows.length : firstWorking
+    const added = suggestions.map(suggestion => ({
+      ...newSet(exerciseId, 'external', 0, now),
+      setType: 'warm-up' as const, reps: suggestion.reps,
+      load: { mode: 'external' as const, weight: { value: suggestion.weight, unit } },
+    }))
+    rows.splice(index, 0, ...added)
+    rows.forEach((row, position) => { if (row.position !== position) { row.position = position; row.updatedAt = now } })
+    workout.strengthSets.push(...added)
   }, database)
 }
 export function saveSetDraft(id: string, setId: string, input: SetInput, database = db) {
