@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest'
-import { frequencyTimeline, timelineRange } from '../src/domain/strength/exerciseTimeline'
+import { bestSoFarTimeline, frequencyTimeline, timelineRange } from '../src/domain/strength/exerciseTimeline'
+
+it('holds records across lower results and ties while preserving actual workout values', () => {
+  const points = [100, 90, 100, 105, 80].map((value, index) => ({ value, index }))
+  const result = bestSoFarTimeline(points, 'load')
+  expect(result.map(point => point.value)).toEqual([100, 100, 100, 105, 105])
+  expect(result.map(point => point.actualValue)).toEqual([100, 90, 100, 105, 80])
+  expect(result[1].best.index).toBe(0)
+  expect(result.slice(3).map(point => point.value)).toEqual([105, 105])
+  expect(points.map(point => point.value)).toEqual([100, 90, 100, 105, 80])
+  expect(bestSoFarTimeline([{ value: 30 }, { value: 40 }, { value: 20 }], 'assistance').map(point => point.value)).toEqual([30, 30, 20])
+  expect(bestSoFarTimeline([], 'reps')).toEqual([])
+})
 
 it('clamps rolling calendar ranges and includes days through today', () => {
   const now = new Date(2026, 2, 31, 12)

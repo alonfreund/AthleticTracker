@@ -2,7 +2,7 @@ import { CardioAnalytics } from './CardioAnalytics'
 import { RecordsBoard } from './RecordsBoard'
 import { AnalyticsOverview } from './AnalyticsOverview'
 import { ExerciseChart } from './ExerciseChart'
-import { EXERCISE_RANGES, frequencyTimeline, timelineRange, type ExerciseRange } from '../../domain/strength/exerciseTimeline'
+import { bestSoFarTimeline, EXERCISE_RANGES, frequencyTimeline, timelineRange, type ExerciseRange } from '../../domain/strength/exerciseTimeline'
 import { TrainingTrendsPanel } from './TrainingTrendsPanel'
 import { MonthlyReportPanel } from './MonthlyReportPanel'
 import { WeeklyReportPanel } from './WeeklyReportPanel'
@@ -39,12 +39,14 @@ function ExerciseProgress({ exercise, onOpenWorkout }: { exercise: AnalyticsExer
     const at = new Date(session.startedAt)
     return at < before && (!from || at >= from)
   })
-  const eligible = normalOnly ? sessions.flatMap(session => {
+  const beforeEnd = exercise.sessions.filter(session => new Date(session.startedAt) < before)
+  const eligible = normalOnly ? beforeEnd.flatMap(session => {
     const sets = session.sets.filter(set => set.setType === 'normal')
     return sets.length ? [{ ...session, sets }] : []
-  }) : sessions
+  }) : beforeEnd
   const selected = metric === 'frequency' ? undefined : exerciseProgress({ ...exercise, sessions: eligible }).find(entry => entry.metric === metric)
-  const points = selected?.points.map(point => ({
+  const points = (selected && metric !== 'frequency' ? bestSoFarTimeline(selected.points, metric) : [])
+    .filter(point => !from || new Date(point.session.startedAt) >= from).map(point => ({
     ...point, at: Date.parse(point.session.startedAt), label: date.format(new Date(point.session.startedAt)), source: point.session.title,
   })) ?? []
   const frequency = metric === 'frequency' ? frequencyTimeline(eligible, range, now).map(bucket => ({
@@ -75,14 +77,17 @@ function ExerciseProgress({ exercise, onOpenWorkout }: { exercise: AnalyticsExer
           {!!point.sessions.length && <ul className="exercise-list">{point.sessions.map(session => <li key={session.id}>
             <button className="exercise-row" onClick={() => onOpenWorkout(session.id)}>{session.title} · {date.format(new Date(session.startedAt))}</button>
           </li>)}</ul>}</>} />
-        : <ExerciseChart key={chartKey} points={points} title={label(metric)} bars={metric === 'volume'}
+        : <ExerciseChart key={chartKey} points={points} title={`Best so far · ${label(metric)}`} bars={false}
           format={value => metricValueText(value, metric, unit, exercise.snapshot)}
-          details={point => <><p role="status"><strong>{metricValueText(point.value, metric, unit, exercise.snapshot)}</strong> · {point.session.title} · {point.label}</p>
+          details={point => <><p role="status">Best so far · <strong>{metricValueText(point.value, metric, unit, exercise.snapshot)}</strong></p>
+            <p>This workout · {metricValueText(point.actualValue, metric, unit, exercise.snapshot)} · {point.session.title} · {point.label}</p>
             {point.set ? <p>{SET_TYPES[point.set.setType]} · {performanceText(point.set)}</p> : <ol>{point.session.sets.map(set => (
               <li key={set.id}>{SET_TYPES[set.setType]} · {performanceText(set)}</li>
             ))}</ol>}
             <Button variant="secondary" onClick={() => onOpenWorkout(point.session.id)}>Open workout</Button>
+            {point.best.session.id !== point.session.id && <Button variant="secondary" onClick={() => onOpenWorkout(point.best.session.id)}>Open record workout</Button>}
           </>} />}
+      {metric !== 'frequency' && <p className="note">The line holds your best result until you improve it. Earlier records carry into the selected date range.</p>}
       {metric === 'estimatedMax' && <p className="note">Epley estimate for sets of 2–10 reps. A single rep uses the load you lifted.</p>}
       {metric === 'load' && exercise.snapshot.tracking.weightConvention === 'machine-display' && <p className="note">Values are the machine’s recorded display setting.</p>}
       {metric === 'assistance' && <p className="note">Less assistance is better.</p>}

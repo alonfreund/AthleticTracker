@@ -1,3 +1,13 @@
+import { improvesMetric, type Metric } from './analytics'
+
+export function bestSoFarTimeline<T extends { value: number }>(points: T[], metric: Metric) {
+  let best: T | undefined
+  return points.map(point => {
+    if (!best || improvesMetric(metric, point.value, best.value)) best = point
+    return { ...point, actualValue: point.value, value: best.value, best }
+  })
+}
+
 export const EXERCISE_RANGES = { '1': '1 month', '3': '3 months', '6': '6 months', '12': '1 year', all: 'All time' } as const
 export type ExerciseRange = keyof typeof EXERCISE_RANGES
 

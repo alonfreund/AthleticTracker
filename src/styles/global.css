@@ -613,3 +613,39 @@ input[type=file]::file-selector-button { font: inherit; min-height: 44px; backgr
 .wallpaper-preview-frame { position: relative; overflow: hidden; border-radius: var(--radius-control); }
 .wallpaper-picker input[type="range"] { display: block; padding-inline: 0; accent-color: var(--color-accent); }
 .wallpaper-preview { display: block; width: 100%; max-height: 160px; object-fit: cover; border-radius: var(--radius-control); }
+
+/* Strength landing page */
+.strength-home .training-hero { box-shadow: none; padding: var(--space-5); }
+.strength-home .training-hero h2 { margin: 0 0 var(--space-4); line-height: 1.25; overflow-wrap: anywhere; }
+.strength-home .training-hero > p { margin: 0 0 var(--space-4); font-size: var(--text-label); }
+.strength-home .training-hero .strength-status { color: var(--color-accent); font-weight: 600; padding-right: 54px; margin-bottom: var(--space-2); }
+.strength-home .strength-shortcuts { margin-top: var(--space-3); gap: var(--space-3); }
+.strength-home .strength-shortcuts button { background: var(--color-surface); min-height: 48px; }
+.strength-home .section-heading { margin-top: var(--space-6); margin-bottom: var(--space-3); }
+.routine-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.routine-card-top h3 { margin: 8px 0 0; font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
+.routine-meta { color: var(--color-muted); font-size: var(--text-label); margin: var(--space-1) 0 var(--space-2); }
+.routine-meta > span { color: var(--color-accent); }
+.routine-start { width: 100%; justify-content: space-between; }
+.routine-options { position: relative; flex-shrink: 0; }
+.routine-options > summary { list-style: none; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; color: var(--color-muted); border-radius: var(--radius-control); font-size: 1.5rem; }
+.routine-options > summary::-webkit-details-marker { display: none; }
+.routine-options[open] > summary { background: var(--color-surface-soft); color: var(--color-text); }
+.routine-options-list { position: absolute; right: 0; top: 48px; z-index: 10; width: min(220px, 70vw); padding: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-control); box-shadow: var(--shadow-card); }
+.routine-options-list button { width: 100%; justify-content: flex-start; margin: 0; min-height: 44px; }
+.recent-workouts { border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); overflow: hidden; }
+.recent-workouts .exercise-row { border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4); }
+.recent-workouts > li + li { border-top: 1px solid var(--color-border); }
+.recent-workouts .badge { font-size: .75rem; }
+
+
+.routine-tiles { display: flex; gap: var(--space-3); list-style: none; padding: 3px 3px var(--space-3); margin: 0; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; }
+.routine-tiles > li { flex: 0 0 112px; scroll-snap-align: start; }
+.routine-tile { width: 100%; height: 112px; padding: var(--space-3); margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-text); font-weight: 600; line-height: 1.35; text-align: center; display: flex; align-items: center; justify-content: center; }
+.routine-tile > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.routine-tile[aria-expanded="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); }
+.routine-tile--new { border-style: dashed; background: transparent; color: var(--color-muted); font-weight: 500; }
+.routine-exercises { padding: 0; list-style: none; margin: var(--space-3) 0 var(--space-4); }
+.routine-exercises li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.routine-exercises li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.routine-exercises .note { flex-shrink: 0; }

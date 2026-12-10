@@ -1,3 +1,4 @@
+import { exerciseDisplayName } from '../../domain/strength/exerciseDisplayName'
 import { duplicateRoutineDraft, routineDraftFromWorkout } from '../../domain/strength/routines'
 import { db } from '../../data/db/database'
 import { WorkoutRecap } from './WorkoutRecap'
@@ -25,6 +26,7 @@ export function WorkoutsPanel({ mode = 'train', discipline = 'strength', initial
   const [showRecap, setShowRecap] = useState(false)
   const [routines, setRoutines] = useState<SavedRoutine[]>([])
   const [editing, setEditing] = useState<SavedRoutine | ReturnType<typeof routineDraftFromWorkout> | null>()
+  const [chosenRoutine, setChosenRoutine] = useState<string>()
   const [deleting, setDeleting] = useState<string>()
   const [editingHistory, setEditingHistory] = useState(false)
   const [historyDirty, setHistoryDirty] = useState(false)
@@ -76,7 +78,8 @@ export function WorkoutsPanel({ mode = 'train', discipline = 'strength', initial
     <RoutineEditor routine={editing} library={library} disabled={busy || applying} onDirty={() => setRoutineDirty(true)}
       onCancel={() => { if (!routineDirty || window.confirm('Discard your unsaved routine changes?')) closeEditor() }}
       onSave={(input, exercises) => void perform(async () => {
-        await saveRoutine(input, exercises)
+        const savedId = await saveRoutine(input, exercises)
+        setChosenRoutine(savedId)
         closeEditor()
         if (selected) setHistoryMessage('Routine saved on this device.')
         setRoutines(await listRoutines())
@@ -138,30 +141,47 @@ export function WorkoutsPanel({ mode = 'train', discipline = 'strength', initial
   </section>
   const history = sessions.filter(session => session.status !== 'active')
   const visibleHistory = mode === 'train' ? history.slice(0, 3) : history
-  return <section aria-label={mode === 'train' ? 'Training' : 'Workout history'}>
+  return <section className={mode === 'train' ? 'strength-home' : undefined} aria-label={mode === 'train' ? 'Strength' : 'Workout history'}>
     {historyMessage && <p role="status">{historyMessage}</p>}
     {mode === 'train' && <div className="training-hero">
       <span className="hero-symbol"><Icon name={calisthenics ? 'calisthenics' : 'train'} /></span>
       {loading ? <p role="status">Opening your workouts…</p> : active ? <>
-        <h2>Pick up where you left off</h2><div className="resume-card"><h3>{active.title}</h3><p>Started {new Date(active.startedAt).toLocaleString()}</p><Button disabled={busy || applying} onClick={() => void open(active.id)}>Resume workout <Icon name="arrow" /></Button></div>
-      </> : <><h2>{disciplineName} workout</h2><Button disabled={busy || applying} onClick={() => void open()}>Start workout <Icon name="arrow" /></Button></>}
+        <p className="strength-status">Workout in progress</p><h2>{active.title}</h2><p>Started {new Date(active.startedAt).toLocaleString()}</p><Button disabled={busy || applying} onClick={() => void open(active.id)}>Resume workout <Icon name="arrow" /></Button>
+      </> : <><h2>Ready to train?</h2><Button disabled={busy || applying} onClick={() => void open()}>Start workout <Icon name="arrow" /></Button></>}
     </div>}
     {mode === 'train' && <div className="strength-shortcuts" aria-label={`${disciplineName} shortcuts`}>
-      <Button variant="secondary" disabled={busy || applying || loading} onClick={() => onNavigateHistory?.()}><Icon name="history" /> Workout history</Button>
-      {onNavigateLibrary && <Button variant="secondary" disabled={busy || applying || loading} onClick={onNavigateLibrary}><Icon name="library" /> Exercise library</Button>}
+      <Button variant="secondary" disabled={busy || applying || loading} onClick={() => onNavigateHistory?.()}><Icon name="history" /> History</Button>
+      {onNavigateLibrary && <Button variant="secondary" disabled={busy || applying || loading} onClick={onNavigateLibrary}><Icon name="library" /> Library</Button>}
     </div>}
     {mode === 'history' && onLeaveHistory && <Button className="section-back" variant="secondary" disabled={busy || applying || loading} onClick={onLeaveHistory}>Back to {disciplineName}</Button>}
     {mode === 'train' && !calisthenics && !loading && <section aria-labelledby="routines-heading">
       <div className="section-heading">
         <h2 id="routines-heading">Routines</h2>
-        <Button variant="quiet" disabled={busy || applying} onClick={() => { setError(''); setEditing(null) }}>New routine</Button>
       </div>
       {!routines.length && <p className="note">Save your exercises and sets to use them again.</p>}
-      <ul className="exercise-list">{routines.map(routine => <li className="routine-card" key={routine.id}>
-        <h3>{routine.title}</h3>
-        <p className="note">{routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'}{routine.pinned ? ' · Pinned' : ''}</p>
-        <div className="actions">
-          <Button disabled={busy || applying || !!active} aria-label={`Start routine: ${routine.title}`} onClick={() => void open(undefined, routine.id)}>Start routine</Button>
+      <ul className="routine-tiles" aria-label="Choose a routine">
+        {routines.map(routine => <li key={routine.id}>
+          <button className="routine-tile" type="button" disabled={busy || applying}
+            aria-expanded={chosenRoutine === routine.id}
+            aria-controls={chosenRoutine === routine.id ? 'routine-details-' + routine.id : undefined}
+            aria-label={`Open routine: ${routine.title}${routine.pinned ? ', pinned' : ''}`}
+            title={routine.title}
+            onClick={() => { setChosenRoutine(chosenRoutine === routine.id ? undefined : routine.id); setDeleting(undefined) }}>
+            <span>{routine.title}</span>
+          </button>
+        </li>)}
+        <li><button className="routine-tile routine-tile--new" type="button" disabled={busy || applying}
+          onClick={() => { setError(''); setEditing(null) }}>New routine</button></li>
+      </ul>
+      {routines.filter(routine => routine.id === chosenRoutine).map(routine => <section className="routine-card" key={routine.id}
+        id={'routine-details-' + routine.id} aria-label={routine.title + ' details'}>
+        <div className="routine-card-top">
+          <h3>{routine.title}</h3>
+          <details className="routine-options">
+            <summary aria-label={`Options for routine: ${routine.title}`}>⋯</summary>
+            <div className="routine-options-list" onClick={event => {
+              if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')
+            }}>
           <Button variant="quiet" disabled={busy || applying} aria-label={`Edit routine: ${routine.title}`} onClick={() => { setError(''); setEditing(routine) }}>Edit</Button>
           <Button variant="quiet" disabled={busy || applying} aria-label={`Duplicate routine: ${routine.title}`} onClick={() => {
             setError('')
@@ -172,8 +192,17 @@ export function WorkoutsPanel({ mode = 'train', discipline = 'strength', initial
               await setRoutinePinned(routine.id, !routine.pinned)
               setRoutines(await listRoutines())
             }, 'Could not change the routine pin.')}>{routine.pinned ? 'Unpin' : 'Pin'}</Button>
-          <Button variant="quiet" disabled={busy || applying} aria-label={`Delete routine: ${routine.title}`} onClick={() => setDeleting(routine.id)}>Delete</Button>
+          <Button variant="danger" disabled={busy || applying} aria-label={`Delete routine: ${routine.title}`} onClick={() => setDeleting(routine.id)}>Delete</Button>
+            </div>
+          </details>
         </div>
+        <p className="routine-meta">{routine.pinned && <span>Pinned · </span>}{routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'} · {routine.exercises.reduce((sum, row) => sum + row.sets.length, 0)} {routine.exercises.reduce((sum, row) => sum + row.sets.length, 0) === 1 ? 'set' : 'sets'}</p>
+        <ol className="routine-exercises">{routine.exercises.map(row => {
+          const exercise = library.find(exercise => exercise.id === row.exerciseId)
+          return <li key={row.id}><span>{exercise ? exerciseDisplayName(exercise) : 'Unavailable exercise'}</span>
+            <span className="note">{row.sets.length} {row.sets.length === 1 ? 'set' : 'sets'}</span></li>
+        })}</ol>
+        <Button className="routine-start" variant="secondary" disabled={busy || applying || !!active} aria-label={`Start routine: ${routine.title}`} onClick={() => void open(undefined, routine.id)}>Start <Icon name="arrow" /></Button>
         {deleting === routine.id && <div>
           <p>Delete this routine?</p>
           <div className="actions">
@@ -181,16 +210,17 @@ export function WorkoutsPanel({ mode = 'train', discipline = 'strength', initial
               await deleteRoutine(routine.id)
               setRoutines(rows => rows.filter(row => row.id !== routine.id))
               setDeleting(undefined)
+              setChosenRoutine(undefined)
             }, 'Could not delete routine.')}>Confirm delete</button>
             <button className="secondary" disabled={busy || applying} onClick={() => setDeleting(undefined)}>Keep routine</button>
           </div>
         </div>}
-      </li>)}</ul>
+      </section>)}
     </section>}
-    <div className="section-heading"><h2>{mode === 'history' ? 'All sessions' : 'Recent sessions'}</h2></div>
+    <div className="section-heading"><h2>{mode === 'history' ? 'All sessions' : 'Recent workouts'}</h2></div>
     {mode === 'history' && loading && <p role="status">Opening your history…</p>}
     {!loading && !history.length && <div className="empty-state"><Icon name="history" /><h3>No sessions recorded yet</h3><p>Your finished workouts will appear here.</p></div>}
-    <ul className="exercise-list">{visibleHistory.map(session => <li key={session.id}><button className="exercise-row" disabled={busy || applying} onClick={() => onNavigateHistory ? onNavigateHistory(session.id) : void open(session.id)}><strong>{session.title}</strong><span>{new Date(session.startedAt).toLocaleString()} · {durationText(session)}</span><span className="badge">{session.status === 'cancelled' ? 'Cancelled' : 'Finished'}</span></button></li>)}</ul>
+    <ul className={mode === 'train' ? 'exercise-list recent-workouts' : 'exercise-list'}>{visibleHistory.map(session => <li key={session.id}><button className="exercise-row" disabled={busy || applying} onClick={() => onNavigateHistory ? onNavigateHistory(session.id) : void open(session.id)}><strong>{session.title}</strong><span>{new Date(session.startedAt).toLocaleString()} · {durationText(session)}</span><span className="badge">{session.status === 'cancelled' ? 'Cancelled' : 'Finished'}</span></button></li>)}</ul>
     {busy && <p role="status">Opening workout…</p>}{error && <p role="alert" className="error">{error}</p>}
   </section>
 }
