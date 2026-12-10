@@ -600,13 +600,12 @@ export function controlRest(id: string, action: 'pause' | 'resume' | 'skip' | 'a
 export type PreviousExercise = { date: string; sets: StrengthSet[] }
 async function readPreviousPerformance(current: Workout, exercises: Workout['sessionExercises'], database: AthleticDatabase) {
   const result: Record<string, PreviousExercise> = {}
-  const sourceIds = [...new Set(exercises.flatMap(row => row.sourceExerciseId ? [row.sourceExerciseId] : []))]
-  if (!sourceIds.length) return result
+  const sourceIds = new Set(exercises.map(row => row.sourceExerciseId ?? row.snapshot.id))
+  if (!sourceIds.size) return result
 
-  const matches = await database.sessionExercises.where('sourceExerciseId').anyOf(sourceIds).toArray()
+  const matches = await database.sessionExercises.filter(row => sourceIds.has(row.sourceExerciseId ?? row.snapshot.id)).toArray()
   const activities = await database.sessionActivities.bulkGet([...new Set(matches.map(row => row.sessionActivityId))])
-  const discipline = current.sessionActivities[0]?.activityType
-  const sessionIds = new Map(activities.flatMap(row => row && row.activityType === discipline ? [[row.id, row.sessionId] as const] : []))
+  const sessionIds = new Map(activities.flatMap(row => row && ['strength', 'calisthenics'].includes(row.activityType) ? [[row.id, row.sessionId] as const] : []))
   const sessions = await database.sessions.bulkGet([...new Set(sessionIds.values())])
   const eligible = sessions.filter((row): row is Session => !!row && row.status === 'finished' &&
     row.id !== current.sessions[0].id && row.startedAt <= current.sessions[0].startedAt)
@@ -618,7 +617,8 @@ async function readPreviousPerformance(current: Workout, exercises: Workout['ses
     return index === undefined ? [] : [{ row, index }]
   }).sort((a, b) => a.index - b.index || a.row.position - b.row.position)
   for (const { row, index } of candidates) {
-    const pending = exercises.filter(exercise => !result[exercise.id] && exercise.sourceExerciseId === row.sourceExerciseId &&
+    const pending = exercises.filter(exercise => !result[exercise.id] &&
+      (exercise.sourceExerciseId ?? exercise.snapshot.id) === (row.sourceExerciseId ?? row.snapshot.id) &&
       exercise.snapshot.tracking.load === row.snapshot.tracking.load &&
       exercise.snapshot.tracking.measurement === row.snapshot.tracking.measurement &&
       exercise.snapshot.tracking.weightConvention === row.snapshot.tracking.weightConvention)

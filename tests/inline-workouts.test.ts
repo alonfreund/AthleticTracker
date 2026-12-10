@@ -7,6 +7,8 @@ import { createBackup, parseBackup, restoreBackup, serializeBackup } from '../sr
 import { STARTER_EXERCISES } from '../src/domain/strength/catalog'
 import { inputFromSet, type SetInput } from '../src/domain/strength/logging'
 import { InlineSetStore } from '../src/features/workouts/InlineSetStore'
+import { saveRoutine } from '../src/data/repositories/routines'
+import { startRoutine } from '../src/data/repositories/workouts'
 const databases: AthleticDatabase[] = []
 function database(name = crypto.randomUUID()) { const db = new AthleticDatabase(name); databases.push(db); return db }
 async function setup() {
@@ -91,6 +93,32 @@ describe('inline persistence and timers', () => {
   })
 })
 describe('previous performance', () => {
+  it('uses the latest exercise values across unrelated routines and snapshot-only history', async () => {
+    const { db, id, exerciseId, set, input } = await setup()
+    await saveInlineSet(id, set.id, input, true, db)
+    await finishWorkout(id, true, db)
+    await db.sessionExercises.update(exerciseId, { sourceExerciseId: null })
+    const routine = (title: string) => saveRoutine({ title, notes: '' }, [{
+      id: crypto.randomUUID(), routineId: '', exerciseId: STARTER_EXERCISES[0].id,
+      tracking: STARTER_EXERCISES[0].tracking, position: 0,
+      sets: [{ setType: 'normal', target: null }],
+    }], db)
+    const a = await startRoutine(await routine('Completely different routine A'), db)
+    const first = await loadWorkout(a, db)
+    expect((await previousPerformance(a, db))[first.sessionExercises[0].id].sets[0].reps).toBe(8)
+    const updated = inputFromSet(first.strengthSets[0])
+    updated.values.weight = '65'; updated.values.reps = '9'
+    await saveInlineSet(a, first.strengthSets[0].id, updated, true, db)
+    await finishWorkout(a, true, db)
+    // Make the intended chronological order explicit, even on a fast test clock.
+    await db.sessions.update(id, { startedAt: '2020-01-01T00:00:00.000Z' })
+    const b = await startRoutine(await routine('Unrelated routine B'), db)
+    const second = await loadWorkout(b, db)
+    expect((await previousPerformance(b, db))[second.sessionExercises[0].id].sets[0]).toMatchObject({
+      reps: 9, load: { mode: 'external', weight: { value: 65, unit: 'kg' } },
+    })
+    expect(second.strengthSets[0]).toMatchObject({ completed: false, reps: 9 })
+  })
   it('copies the preceding set on a first-time exercise and keeps the new set unchecked after reopening', async () => {
     const { db, id, exerciseId, set, input } = await setup()
     await saveInlineSet(id, set.id, input, true, db)

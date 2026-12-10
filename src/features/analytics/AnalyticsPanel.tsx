@@ -5,6 +5,7 @@ import { ExerciseChart } from './ExerciseChart'
 import { EXERCISE_RANGES, frequencyTimeline, timelineRange, type ExerciseRange } from '../../domain/strength/exerciseTimeline'
 import { TrainingTrendsPanel } from './TrainingTrendsPanel'
 import { MonthlyReportPanel } from './MonthlyReportPanel'
+import { WeeklyReportPanel } from './WeeklyReportPanel'
 import { metricLabel, metricValueText } from './metricText'
 import { MuscleDistributionPanel } from './MuscleDistributionPanel'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -122,6 +123,7 @@ function ExerciseProgress({ exercise, onOpenWorkout }: { exercise: AnalyticsExer
 export function AnalyticsPanel({ onOpenWorkout, onOpenCardioSession, initialExercise, initialCardio }: { initialExercise?: Exercise; initialCardio?: boolean; onOpenWorkout: (id: string) => void; onOpenCardioSession: (id: string) => void }) {
   const [view, setView] = useState<'overview' | 'exercises' | 'muscles' | 'monthly' | 'trends' | 'cardio'>(initialCardio ? 'cardio' : initialExercise ? 'exercises' : 'overview')
   const [focusedExercise, setFocusedExercise] = useState(initialExercise)
+  const [reportPeriod, setReportPeriod] = useState<'weekly' | 'monthly'>('weekly')
   useLayoutEffect(() => {
     updateSafety.setSafety({ dirty: false, busy: false, restoring: false, loading: false })
   }, [])
@@ -130,14 +132,19 @@ export function AnalyticsPanel({ onOpenWorkout, onOpenCardioSession, initialExer
       <Button variant={view === 'overview' ? 'primary' : 'secondary'} aria-pressed={view === 'overview'} onClick={() => setView('overview')}>Overview</Button>
       <Button variant={view === 'exercises' ? 'primary' : 'secondary'} aria-pressed={view === 'exercises'} onClick={() => setView('exercises')}>Exercises</Button>
       <Button variant={view === 'muscles' ? 'primary' : 'secondary'} aria-pressed={view === 'muscles'} onClick={() => setView('muscles')}>Muscle distribution</Button>
-      <Button variant={view === 'monthly' ? 'primary' : 'secondary'} aria-pressed={view === 'monthly'} onClick={() => setView('monthly')}>Monthly report</Button>
+      <Button variant={view === 'monthly' ? 'primary' : 'secondary'} aria-pressed={view === 'monthly'} onClick={() => setView('monthly')}>Reports</Button>
       <Button variant={view === 'trends' ? 'primary' : 'secondary'} aria-pressed={view === 'trends'} onClick={() => setView('trends')}>Training trends</Button>
       <Button variant={view === 'cardio' ? 'primary' : 'secondary'} aria-pressed={view === 'cardio'} onClick={() => setView('cardio')}>Cardio</Button>
     </div>
     {view === 'overview' && <AnalyticsOverview onMuscles={() => setView('muscles')} onExercise={exercise => { setFocusedExercise(exercise); setView('exercises') }} />}
     {view === 'exercises' && <ExerciseAnalytics initialExercise={focusedExercise} onOpenWorkout={onOpenWorkout} />}
     {view === 'muscles' && <MuscleDistributionPanel />}
-    {view === 'monthly' && <MonthlyReportPanel onOpenWorkout={onOpenWorkout} />}
+    {view === 'monthly' && <>
+      <div className="analytics-controls"><label>Report period<select value={reportPeriod} onChange={event => setReportPeriod(event.target.value as 'weekly' | 'monthly')}>
+        <option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+      </select></label></div>
+      {reportPeriod === 'weekly' ? <WeeklyReportPanel onOpenWorkout={onOpenWorkout} /> : <MonthlyReportPanel onOpenWorkout={onOpenWorkout} />}
+    </>}
     {view === 'trends' && <TrainingTrendsPanel />}
     {view === 'cardio' && <CardioAnalytics onOpenSession={onOpenCardioSession} />}
   </>

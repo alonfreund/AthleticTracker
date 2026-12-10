@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { expect, it, vi } from 'vitest'
 import { createBackup, restoreBackup } from '../src/data/backup/backup'
 import { AthleticDatabase, verifyLocalStorage } from '../src/data/db/database'
-import { readMonthlyReport } from '../src/data/repositories/analytics'
+import { readMonthlyReport, readWeeklyReport } from '../src/data/repositories/analytics'
+import { trainingWeek, weekBounds, shiftTrainingWeek } from '../src/domain/strength/weeklyReport'
 import { addSet, addWorkoutExercise, cancelWorkout, changeSetType, deleteFinishedWorkout, editFinishedWorkout, finishWorkout, loadWorkout, saveInlineSet, startWorkout } from '../src/data/repositories/workouts'
 import { STARTER_EXERCISES } from '../src/domain/strength/catalog'
 import { inputFromSet } from '../src/domain/strength/logging'
@@ -18,6 +19,15 @@ it('uses local month boundaries and Monday weeks clipped to the selected month',
   expect(buildMonthlyReport(month, []).weeks.map(week => [week.first, week.last])).toEqual([
     [1, 1], [2, 8], [9, 15], [16, 22], [23, 29], [30, 30],
   ])
+})
+
+it('uses Monday-to-Sunday local weeks across month and year boundaries', () => {
+  const monday = trainingWeek(new Date(2026, 0, 4, 23))
+  expect(monday).toEqual(new Date(2025, 11, 29))
+  expect(weekBounds(monday)).toEqual({
+    from: new Date(2025, 11, 29).toISOString(), before: new Date(2026, 0, 5).toISOString(),
+  })
+  expect(shiftTrainingWeek(monday, -1)).toEqual(new Date(2025, 11, 22))
 })
 
 it('uses earlier baselines, skips ties and first results, and rebuilds after correcting history and restoring', async () => {
@@ -77,6 +87,15 @@ it('uses earlier baselines, skips ties and first results, and rebuilds after cor
       ['load', improvement], ['estimatedMax', improvement], ['volume', improvement],
     ])
     expect(report.records.some(row => row.point.session.id === tie)).toBe(false)
+    const week = new Date(2026, 0, 2)
+    const weekly = await readWeeklyReport(week, db)
+    expect(weekly).toMatchObject({ workoutCount: 3, trainingDays: 2, durationMs: 5400000 })
+    expect(weekly.muscles.workingSets).toBe(6)
+    expect(weekly.muscles.primary.find(row => row.region === 'chest')?.count).toBe(5)
+    expect(weekly.muscles.secondary.find(row => row.region === 'triceps')?.count).toBe(5)
+    expect(weekly.records.map(row => row.point.session.id)).toEqual([improvement, improvement, improvement])
+    expect(weekly.days).toHaveLength(7)
+    expect(weekly.days.reduce((sum, day) => sum + day.sets, 0)).toBe(6)
 
     const baseline = await loadWorkout(baselineId, db)
     const set = baseline.strengthSets[0]
@@ -87,11 +106,15 @@ it('uses earlier baselines, skips ties and first results, and rebuilds after cor
       sets: [{ id: set.id, exerciseId: set.sessionExerciseId, input, setType: 'normal', completed: true }],
     }, db)
     expect((await readMonthlyReport(january, db)).records).toEqual([])
+    expect((await readWeeklyReport(week, db)).records).toEqual([])
+    const correctedWeek = await readWeeklyReport(week, db)
     const backup = await createBackup(db)
     await deleteFinishedWorkout(await loadWorkout(improvement, db), db)
     expect((await readMonthlyReport(january, db)).workingSets).toBe(2)
+    expect((await readWeeklyReport(week, db)).muscles.workingSets).toBe(3)
     await restoreBackup(backup, db)
     expect(await readMonthlyReport(january, db)).toEqual({ ...report, records: [] })
+    expect(await readWeeklyReport(week, db)).toEqual(correctedWeek)
   } finally {
     vi.useRealTimers()
     await db.delete()

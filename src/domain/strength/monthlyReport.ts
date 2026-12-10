@@ -51,6 +51,15 @@ export function buildMonthlyReport(month: TrainingMonth, history: FinishedSessio
     workingSets: sessions.reduce((total, session) => total + session.sets.length, 0),
   })).sort((a, b) => b.workingSets - a.workingSets || exerciseDisplayName(a.snapshot).localeCompare(exerciseDisplayName(b.snapshot))).slice(0, 5)
 
+  const records = trainingRecords({ from, before }, history)
+  return { workoutCount: sessions.length, trainingDays: trainingDays.size, workingSets, durationMs, weeks,
+    mainExercises, primaryMuscles: countSessionMuscles(sessions).primary, records }
+}
+
+export type MonthlyReport = ReturnType<typeof buildMonthlyReport>
+
+export function trainingRecords({ from, before }: { from: string; before: string }, history: FinishedSession[]) {
+  const sessions = history.filter(session => session.startedAt >= from && session.startedAt < before)
   const records: MonthlyRecord[] = []
   const relevantKeys = new Set(sessions.flatMap(session => session.cards.map(card => analyticsExerciseKey(card.snapshot))))
   const relevantHistory = relevantKeys.size ? history.filter(session => session.startedAt < before)
@@ -61,7 +70,7 @@ export function buildMonthlyReport(month: TrainingMonth, history: FinishedSessio
       let best: number | undefined
       for (const point of points) {
         if (best !== undefined && !improvesMetric(metric, point.value, best)) continue
-        if (best !== undefined && inMonth(point.session.startedAt)) {
+        if (best !== undefined && point.session.startedAt >= from && point.session.startedAt < before) {
           records.push({ exercise: { key: exercise.key, snapshot: exercise.snapshot }, metric, point })
         }
         best = point.value
@@ -69,8 +78,5 @@ export function buildMonthlyReport(month: TrainingMonth, history: FinishedSessio
     }
   }
   records.sort((a, b) => b.point.session.startedAt.localeCompare(a.point.session.startedAt) || b.point.session.id.localeCompare(a.point.session.id))
-  return { workoutCount: sessions.length, trainingDays: trainingDays.size, workingSets, durationMs, weeks,
-    mainExercises, primaryMuscles: countSessionMuscles(sessions).primary, records }
+  return records
 }
-
-export type MonthlyReport = ReturnType<typeof buildMonthlyReport>

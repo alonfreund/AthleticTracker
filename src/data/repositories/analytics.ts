@@ -1,4 +1,5 @@
 import { buildAnalyticsOverview } from '../../domain/strength/analyticsOverview'
+import { buildWeeklyReport, weekBounds } from '../../domain/strength/weeklyReport'
 import { workoutRecapRecords } from '../../domain/strength/workoutRecap'
 import type { MovementDiscipline, StrengthData } from '../../domain/strength/models'
 import { buildTrainingTrends, trendCalendar, type TrendWindow } from '../../domain/strength/trainingTrends'
@@ -57,6 +58,9 @@ export async function readExerciseAnalytics(database = db): Promise<AnalyticsExe
 export async function readMonthlyReport(month: TrainingMonth, database = db) {
   const { before } = monthBounds(month)
   return buildMonthlyReport(month, await readFinishedWorkingSets(database, { before }))
+}
+export async function readWeeklyReport(week: Date, database = db) {
+  return buildWeeklyReport(week, await readFinishedWorkingSets(database, { before: weekBounds(week).before }))
 }
 
 export async function readTrainingTrends(size: TrendWindow, database = db, now = new Date()) {
